@@ -1,0 +1,5 @@
+com\example\quotescraper\QuoteController.class
+com\example\quotescraper\QuotescraperApplication.class
+com\example\quotescraper\ScraperService.class
+com\example\quotescraper\Quote.class
+com\example\quotescraper\QuoteRepository.class

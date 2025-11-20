@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quotes Collection</title>
+    <link rel="stylesheet" href="Results.css">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+                'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+                sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="root"></div>
+
+    <!-- React and ReactDOM from CDN -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+
+    <!-- Babel for JSX transformation -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Your React Component -->
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const Results = ({ apiUrl = 'quotes.json' }) => {
+            const [quotes, setQuotes] = useState([]);
+            const [loading, setLoading] = useState(true);
+            const [error, setError] = useState(null);
+            const [searchTerm, setSearchTerm] = useState('');
+            const [selectedAuthor, setSelectedAuthor] = useState('all');
+
+            useEffect(() => {
+                const fetchQuotes = async () => {
+                    try {
+                        setLoading(true);
+                        const response = await fetch(apiUrl);
+
+                        if (!response.ok) {
+                            throw new Error(`HTTP error! status: ${response.status}`);
+                        }
+
+                        const data = await response.json();
+                        setQuotes(data);
+                        setError(null);
+                    } catch (err) {
+                        setError(err instanceof Error ? err.message : 'Failed to fetch quotes');
+                        console.error('Error fetching quotes:', err);
+                    } finally {
+                        setLoading(false);
+                    }
+                };
+
+                fetchQuotes();
+            }, [apiUrl]);
+
+            const uniqueAuthors = Array.from(new Set(quotes.map((q) => q.author))).sort();
+
+            const filteredQuotes = quotes.filter((quote) => {
+                const matchesSearch =
+                    quote.text.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    quote.author.toLowerCase().includes(searchTerm.toLowerCase());
+                const matchesAuthor = selectedAuthor === 'all' || quote.author === selectedAuthor;
+                return matchesSearch && matchesAuthor;
+            });
+
+            const handleReload = () => {
+                window.location.reload();
+            };
+
+            if (loading) {
+                return (
+                    <div className="results-container">
+                        <div className="loading-spinner" role="status" aria-live="polite">
+                            <div className="spinner" />
+                            <p>Loading quotes...</p>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (error) {
+                return (
+                    <div className="results-container">
+                        <div className="error-message" role="alert">
+                            <h2>⚠️ Error</h2>
+                            <p>{error}</p>
+                            <button type="button" onClick={handleReload}>
+                                Retry
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="results-container">
+                    <header className="results-header">
+                        <h1>📚 Quotes Collection</h1>
+                        <p className="quote-count">Total Quotes: {quotes.length}</p>
+                    </header>
+
+                    <div className="filters">
+                        <input
+                            type="text"
+                            className="search-input"
+                            placeholder="Search quotes or authors..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            aria-label="Search quotes"
+                        />
+
+                        <select
+                            className="author-filter"
+                            value={selectedAuthor}
+                            onChange={(e) => setSelectedAuthor(e.target.value)}
+                            aria-label="Filter by author"
+                        >
+                            <option value="all">All Authors ({uniqueAuthors.length})</option>
+                            {uniqueAuthors.map((author) => (
+                                <option key={author} value={author}>
+                                    {author}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+
+                    <p className="filtered-count">
+                        Showing {filteredQuotes.length} of {quotes.length} quotes
+                    </p>
+
+                    <div className="quotes-grid">
+                        {filteredQuotes.length > 0 ? (
+                            filteredQuotes.map((quote) => (
+                                <article key={quote.id} className="quote-card">
+                                    <div className="quote-text">
+                                        <span className="quote-mark" aria-hidden="true">"</span>
+                                        {quote.text}
+                                        <span className="quote-mark" aria-hidden="true">"</span>
+                                    </div>
+                                    <div className="quote-author">— {quote.author}</div>
+                                    <div className="quote-id">#{quote.id}</div>
+                                </article>
+                            ))
+                        ) : (
+                            <div className="no-results">
+                                <p>No quotes found matching your criteria.</p>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        // Render the app
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<Results />);
+    </script>
+</body>
+
+</html>
